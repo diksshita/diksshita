@@ -1,0 +1,252 @@
+Step-by-step procedure
+Step 1: Open Docker Desktop
+1. Open Docker Desktop.
+2. Wait until the Docker engine is running.
+3. Open CMD.
+4. Check Docker version:
+docker --version
+
+
+5. Check Docker Compose:
+docker compose version
+
+
+Both commands should display version numbers.
+Step 2: Create Slack workspace
+1. Open Google Chrome.
+2. Visit Slack.
+3. Sign in using your college email.
+4. Create a new workspace.
+5. Name it VVCE Docker Project.
+Step 3: Create Slack channel
+1. Open your workspace.
+2. Go to Channels.
+3. Click the plus (+) icon.
+4. Select Create a channel.
+5. Enter:
+docker-alerts
+
+
+6. Select Public.
+7. Click Create.
+Step 4: Create Slack application
+1. Open Slack API.
+2. Click Create New App.
+3. Select From an app manifest.
+4. Select your workspace.
+5. Select YAML.
+6. Paste this manifest:
+Slack App Manifest
+
+display_information:
+  name: Docker Alerts
+  description: Docker container notification app
+  background_color: "#2c2d30"
+
+features:
+  bot_user:
+    display_name: Docker Alerts Bot
+    always_online: false
+
+oauth_config:
+  scopes:
+    bot:
+      - incoming-webhook
+
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
+
+
+
+7. Click Next.
+8. Click Create.
+Step 5: Enable Incoming Webhooks
+1. Open your newly created app.
+2. Select Incoming Webhooks.
+3. Turn Activate Incoming Webhooks ON.
+4. Click Add New Webhook to Workspace.
+5. Select #docker-alerts.
+6. Click Allow.
+7. Copy the generated webhook URL.
+The URL begins with:
+https://hooks.slack.com/services/
+
+
+Keep this URL private. Never share it with anyone.
+Step 6: Create project folder
+1. Go to Windows Desktop.
+2. Right-click → New → Folder.
+3. Name the folder:
+slack
+
+
+4. Open the folder.
+Step 7: Create three files
+Inside the slack folder, create these three files using Notepad.
+Final folder structure
+Desktop → slack
+
+
+Dockerfile
+
+docker-compose.yaml
+
+.env
+
+
+Important for Windows 10: When saving files in Notepad, choose Save as type → All Files. This prevents Windows from adding .txt to your filenames.
+Step 8: Write the .env file
+Open Notepad and type:
+DOCKER_WEBHOOK_URL=YOUR_ACTUAL_SLACK_WEBHOOK_URL
+
+
+Replace YOUR_ACTUAL_SLACK_WEBHOOK_URL with the complete webhook URL you copied from Slack.
+
+Save the file as:
+.env
+
+
+Remember:
+- No spaces around =.
+- No quotation marks.
+- Use the exact spelling DOCKER_WEBHOOK_URL.
+- Do not save it as .env.txt.
+Step 9: Write the docker-compose.yaml file
+Open another Notepad window.
+
+Paste the following code:
+
+services:
+  slack-alerts:
+    build: .
+    container_name: slack-alerts
+    environment:
+      - DOCKER_WEBHOOK_URL=${DOCKER_WEBHOOK_URL}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+
+
+Save the file as:
+docker-compose.yaml
+
+
+Step 10: Write the Dockerfile
+Open another Notepad window.
+
+Paste this code:
+
+FROM docker:cli
+
+RUN apk add --no-cache curl
+
+CMD ["sh", "-c", "docker events --filter type=container --filter event=start --format '{{.Actor.Attributes.name}}' | while IFS= read -r name; do payload=$(printf '{\"text\":\"Docker container started: %s\"}' \"$name\"); printf '%s' \"$payload\" | curl -fsS -X POST -H 'Content-Type: application/json' --data-binary @- \"$DOCKER_WEBHOOK_URL\"; done"]
+
+
+
+Save the file as:
+Dockerfile
+
+
+What does this Dockerfile do?
+- FROM docker:cli – Uses Docker CLI as the base image.
+- RUN apk add --no-cache curl – Installs curl.
+- docker events – Monitors Docker events.
+- --filter event=start – Detects container start events.
+- curl – Sends the notification to Slack.
+Step 11: Open PowerShell or CMD inside the slack folder
+1. Open the slack folder.
+2. Click the address bar.
+3. Type:
+cmd
+
+
+4. Press Enter.
+
+Now CMD opens directly inside your project folder.
+
+Check the files:
+dir /a
+
+
+You should see:
+.env
+Dockerfile
+docker-compose.yaml
+
+
+Step 12: Build and start Docker
+In CMD, execute:
+docker compose up --build -d
+
+
+Wait for the process to complete.
+
+Expected output will be similar to:
+Image slack-slack-alerts Built
+Network slack_default Created
+Container slack-alerts Started
+
+
+This means your notification container is running.
+Step 13: Verify the container
+Type:
+docker ps
+
+
+You should see:
+slack-alerts
+
+
+This confirms that the Slack notification container is running.
+Step 14: Open another CMD window
+Open another CMD window.
+
+Type:
+cd /d "%USERPROFILE%\Desktop\slack"
+
+
+This takes you to your project folder.
+Step 15: Run the test container
+Execute:
+docker run --rm --name test busybox echo hello
+
+
+What happens?
+1. Docker checks whether the BusyBox image is available.
+2. If it is not available, Docker downloads it.
+3. Docker creates a container named test.
+4. The echo hello command executes.
+5. The container generates a start event.
+6. The Slack monitoring container detects the event.
+7. The notification is sent to Slack.
+Expected CMD output:
+Unable to find image 'busybox:latest' locally
+latest: Pulling from library/busybox
+Status: Downloaded newer image for busybox:latest
+hello
+
+
+These are normal messages on the first run.
+Step 16: Check Slack notification
+1. Open Slack.
+2. Open VVCE Docker Project.
+3. Click #docker-alerts.
+4. Look for the notification.
+Expected Slack output
+
+
+Docker Alerts Bot
+
+7:30 PM
+Docker container started: test
+Notification received successfully
+
+If you change .env or the Dockerfile, recreate the container:
+docker compose down
+docker compose up --build -d --force-recreate
+
+
