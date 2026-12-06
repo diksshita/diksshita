@@ -1,0 +1,51 @@
+open and run teh docker desktop
+install terraform AMD64 and extarct the files
+in that folder cmd 
+type:docker --version
+      terraform --version
+inside the folder create a new file main.tf and paste this code
+
+terraform {
+  required_providers {
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 4.2.0"
+    }
+  }
+}
+
+provider "docker" {
+  host = "npipe:////.//pipe//docker_engine"
+}
+
+resource "docker_image" "nginx" {
+  name         = "nginx:latest"
+  keep_locally = false
+}
+
+resource "docker_container" "web" {
+  name  = "nginx"
+  image = docker_image.nginx.image_id
+
+  ports {
+    internal = 80
+    external = 8090
+  }
+}
+ctrl+s
+
+the execute:  terraform init
+              terraform validate
+              terraform plan
+               terraform apply 
+type : yes
+
+when open browser and type localhost:8090
+it says Welcome to Nginx
+
+then execute:terraform state list
+output :docker_container.web
+docker_image.nginx
+
+
+and change the port number from 8090 to 8000 in main.tf and follow the same procedure .
