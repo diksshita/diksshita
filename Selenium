@@ -1,0 +1,144 @@
+Project structure
+SeleniumLab
+│
+├── pom.xml
+└── src
+    └── test
+        ├── java
+        │   └── MyFirstTest.java
+        └── resources
+            └── index.html
+
+
+2. index.html
+<html>
+<body>
+<h2>Login Form</h2>
+
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+
+<button id="login" onclick="loginUser()">Login</button>
+<div id="result"></div>
+
+<script>
+function loginUser() {
+    let u = document.getElementById("username").value;
+    let p = document.getElementById("password").value;
+
+    document.getElementById("result").innerHTML =
+        (u == "student" && p == "Password123")
+        ? "Welcome, student!" : "Invalid credentials.";
+}
+</script>
+</body>
+</html>
+
+
+3. pom.xml
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+ https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+<modelVersion>4.0.0</modelVersion>
+
+<groupId>com.selenium</groupId>
+<artifactId>selenium-lab</artifactId>
+<version>1.0</version>
+
+<properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+</properties>
+
+<dependencies>
+    <dependency>
+        <groupId>org.seleniumhq.selenium</groupId>
+        <artifactId>selenium-java</artifactId>
+        <version>4.27.0</version>
+    </dependency>
+
+    <dependency>
+        <groupId>org.junit.jupiter</groupId>
+        <artifactId>junit-jupiter</artifactId>
+        <version>5.11.4</version>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
+
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.5.2</version>
+        </plugin>
+    </plugins>
+</build>
+
+</project>
+
+
+4. MyFirstTest.java
+Location: src/test/java/MyFirstTest.java
+import org.junit.jupiter.api.*;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class MyFirstTest {
+    WebDriver driver;
+
+    @Test
+    void testLogin() throws Exception {
+        driver = new ChromeDriver();
+
+        String page = getClass().getClassLoader()
+                .getResource("index.html").toURI().toString();
+
+        driver.get(page);
+
+        driver.findElement(By.id("username")).sendKeys("student");
+        driver.findElement(By.id("password")).sendKeys("Password123");
+        driver.findElement(By.id("login")).click();
+
+        String result = driver.findElement(By.id("result")).getText();
+
+        System.out.println(result);
+        assertTrue(result.contains("Welcome"));
+        System.out.println("TEST PASSED!");
+    }
+
+    @AfterEach
+    void closeBrowser() {
+        if (driver != null) driver.quit();
+    }
+}
+
+
+5. Run the program
+Open VS Code terminal inside the SeleniumLab folder.
+
+Step 1:
+mvn clean
+
+
+Step 2:
+mvn test -Dtest=MyFirstTest
+
+
+Expected output
+Welcome, student!
+TEST PASSED!
+BUILD SUCCESS
+
+
+Chrome browser opens, enters the username and password, clicks Login, checks the result and closes the browser.
+
+Important for internals:
+- Username: student
+- Password: Password123
+- Correct login: Welcome, student!
+- Incorrect login: Invalid credentials.
+Remember the flow: Create HTML → Configure Maven → Write Selenium test → Run mvn test → Verify output.
