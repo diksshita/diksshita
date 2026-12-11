@@ -1,0 +1,132 @@
+Complete command sequence
+Step 1: Start Kubernetes
+minikube start --driver=docker
+
+
+kubectl get nodes
+
+
+Expected: minikube Ready
+Step 2: Enable Metrics Server
+minikube addons enable metrics-server
+
+
+kubectl get pods -n kube-system
+
+
+kubectl top nodes
+
+
+Step 3: Create Deployment
+kubectl create deployment myapp --image=nginx:latest
+
+
+If it says myapp already exists, that's okay. Continue.
+kubectl get deployments
+
+
+kubectl get pods
+
+
+Step 4: Configure CPU and memory
+kubectl set resources deployment myapp --requests=cpu=100m,memory=128Mi --limits=cpu=500m,memory=256Mi
+
+
+Step 5: Create Service
+kubectl expose deployment myapp --type=NodePort --port=80 --target-port=80
+
+
+If the Service already exists, don't create it again.
+kubectl get services
+
+
+Step 6: Configure automatic scaling
+kubectl autoscale deployment myapp --cpu-percent=50 --min=1 --max=5
+
+
+kubectl get hpa
+
+
+Step 7: Generate load
+Open a second CMD window and execute:
+kubectl run -it --rm load-generator --image=busybox:1.36 --restart=Never -- /bin/sh
+
+
+Inside the container, execute:
+while true; do wget -q -O- http://myapp; done
+
+
+Keep it running.
+Step 8: Observe automatic scaling
+Open a third CMD window.
+kubectl get pods -w
+
+
+Open another CMD window for CPU:
+kubectl top pods
+
+
+For autoscaling:
+kubectl get hpa -w
+
+
+Press Ctrl + C to stop monitoring.
+Step 9: Stop load generation
+In the second CMD window, press:
+Ctrl + C
+
+
+Then type:
+exit
+
+
+Step 10: Delete all resources
+In CMD:
+kubectl delete service myapp
+
+
+kubectl delete deployment myapp
+
+
+kubectl delete hpa myapp
+
+
+
+Expected final output
+These are the main results you should demonstrate in your internals:
+Kubernetes Node
+Ready
+
+minikube   Ready   control-plane
+
+
+
+Deployment
+myapp   1/1   1   1
+
+
+
+Service
+myapp   NodePort   80:xxxxx/TCP
+
+
+
+Autoscaler
+NAME    REFERENCE          TARGETS
+myapp   Deployment/myapp  ...
+
+
+
+CPU Monitoring
+NAME    CPU(cores)   MEMORY(bytes)
+myapp   ...          ...
+
+
+
+Important for your practical exam
+- Don't execute kubectl create deployment repeatedly.
+- Don't execute kubectl expose repeatedly.
+- If a resource already exists, reuse it.
+- Wait until pods show Running.
+- HPA scaling may take a few minutes and may not reach five pods. That is normal.
+My suggestion: Take screenshots of kubectl get nodes, kubectl get deployments, kubectl get services, kubectl get hpa, and kubectl top pods before deleting resources.
